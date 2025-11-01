@@ -1,0 +1,546 @@
+{
+	"info": {
+		"_postman_id": "personal-finance-tracker-api",
+		"name": "Personal Finance Tracker API",
+		"description": "Event-Sourced Personal Finance Tracker with CQRS - Learning Project",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "personal-finance-tracker"
+	},
+	"item": [
+		{
+			"name": "Accounts - Commands",
+			"item": [
+				{
+					"name": "Create Account",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"accountName\": \"Savings Account\",\n  \"initialBalance\": 1000\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/accounts",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"accounts"
+							]
+						},
+						"description": "Create a new account"
+					},
+					"response": []
+				},
+				{
+					"name": "Deposit Money",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 500,\n  \"description\": \"Salary deposit\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/accounts/:id/deposit",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"accounts",
+								":id",
+								"deposit"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{accountId}}",
+									"description": "Account ID"
+								}
+							]
+						},
+						"description": "Deposit money into an account"
+					},
+					"response": []
+				},
+				{
+					"name": "Withdraw Money",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 100,\n  \"description\": \"Grocery shopping\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/accounts/:id/withdraw",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"accounts",
+								":id",
+								"withdraw"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{accountId}}",
+									"description": "Account ID"
+								}
+							]
+						},
+						"description": "Withdraw money from an account"
+					},
+					"response": []
+				},
+				{
+					"name": "Initiate Transfer",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"toAccountId\": \"{{toAccountId}}\",\n  \"amount\": 200,\n  \"description\": \"Monthly rent payment\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/accounts/:id/transfers",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"accounts",
+								":id",
+								"transfers"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{accountId}}",
+									"description": "Source Account ID"
+								}
+							]
+						},
+						"description": "Initiate a transfer between accounts"
+					},
+					"response": []
+				}
+			],
+			"description": "Account write operations"
+		},
+		{
+			"name": "Accounts - Queries",
+			"item": [
+				{
+					"name": "Get Account Balance",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/accounts/:id/balance",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"accounts",
+								":id",
+								"balance"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{accountId}}",
+									"description": "Account ID"
+								}
+							]
+						},
+						"description": "Get account balance"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Transaction History",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/accounts/:id/transactions?limit=50&offset=0",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"accounts",
+								":id",
+								"transactions"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "50",
+									"description": "Maximum number of transactions to return",
+									"disabled": false
+								},
+								{
+									"key": "offset",
+									"value": "0",
+									"description": "Number of transactions to skip",
+									"disabled": false
+								}
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{accountId}}",
+									"description": "Account ID"
+								}
+							]
+						},
+						"description": "Get transaction history for an account"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Transaction Details",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/accounts/transactions/:id",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"accounts",
+								"transactions",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{transactionId}}",
+									"description": "Transaction ID"
+								}
+							]
+						},
+						"description": "Get transaction details"
+					},
+					"response": []
+				}
+			],
+			"description": "Account read operations"
+		},
+		{
+			"name": "Categories",
+			"item": [
+				{
+					"name": "Create Category",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Groceries\",\n  \"description\": \"Food and household items\",\n  \"color\": \"#FF5733\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/categories",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"categories"
+							]
+						},
+						"description": "Create a new category"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Category",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Groceries\",\n  \"description\": \"Food and household items\",\n  \"color\": \"#FF5733\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/categories/:id",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"categories",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{categoryId}}",
+									"description": "Category ID"
+								}
+							]
+						},
+						"description": "Update a category"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Categories",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/categories",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"categories"
+							]
+						},
+						"description": "Get all categories"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Category by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/categories/:id",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"categories",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{categoryId}}",
+									"description": "Category ID"
+								}
+							]
+						},
+						"description": "Get category by ID"
+					},
+					"response": []
+				}
+			],
+			"description": "Category management"
+		},
+		{
+			"name": "Budgets",
+			"item": [
+				{
+					"name": "Set Budget",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"categoryId\": \"{{categoryId}}\",\n  \"month\": \"2024-01\",\n  \"amount\": 500,\n  \"description\": \"Monthly grocery budget\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/budgets",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"budgets"
+							]
+						},
+						"description": "Set a monthly budget for a category"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Budget",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 600,\n  \"description\": \"Updated monthly grocery budget\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/budgets/:id",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"budgets",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{budgetId}}",
+									"description": "Budget ID"
+								}
+							]
+						},
+						"description": "Update a budget"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Budget Summaries",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/budgets?month=2024-01",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"budgets"
+							],
+							"query": [
+								{
+									"key": "month",
+									"value": "2024-01",
+									"description": "Month in YYYY-MM format",
+									"disabled": false
+								}
+							]
+						},
+						"description": "Get budget summaries for a month"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Budget by Category and Month",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/budgets/:categoryId/:month",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"budgets",
+								":categoryId",
+								":month"
+							],
+							"variable": [
+								{
+									"key": "categoryId",
+									"value": "{{categoryId}}",
+									"description": "Category ID"
+								},
+								{
+									"key": "month",
+									"value": "2024-01",
+									"description": "Month in YYYY-MM format"
+								}
+							]
+						},
+						"description": "Get budget summary for a category and month"
+					},
+					"response": []
+				}
+			],
+			"description": "Budget tracking"
+		},
+		{
+			"name": "Health",
+			"item": [
+				{
+					"name": "Health Check",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								""
+							]
+						},
+						"description": "Health check endpoint"
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:3000",
+			"type": "string"
+		},
+		{
+			"key": "accountId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "toAccountId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "transactionId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "categoryId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "budgetId",
+			"value": "",
+			"type": "string"
+		}
+	]
+}

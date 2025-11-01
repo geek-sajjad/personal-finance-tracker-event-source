@@ -126,8 +126,8 @@ export class Account extends AggregateRoot {
   protected handle(event: DomainEvent): void {
     switch (event.eventType) {
       case 'AccountCreated':
-        this.balance = event.eventData.initialBalance || 0;
-        this.accountName = event.eventData.accountName;
+        this.balance = (event.eventData.initialBalance as number) || 0;
+        this.accountName = event.eventData.accountName as string;
         break;
 
       case 'MoneyDeposited':
@@ -141,8 +141,8 @@ export class Account extends AggregateRoot {
       case 'TransferInitiated':
         this.balance -= event.eventData.amount;
         this.pendingTransfers.set(event.eventData.transferId, {
-          toAccountId: event.eventData.toAccountId,
-          amount: event.eventData.amount,
+          toAccountId: event.eventData.toAccountId as string,
+          amount: event.eventData.amount as number,
         });
         break;
 

@@ -1,5 +1,7 @@
 import { AggregateRoot } from '../../common/aggregates/aggregate-root';
 import { DomainEvent } from '../../common/domain/domain-event.interface';
+import { BudgetSetEvent } from './events/budget-set.event';
+import { BudgetUpdatedEvent } from './events/budget-updated.event';
 
 export class Budget extends AggregateRoot {
   private categoryId: string;
@@ -30,7 +32,7 @@ export class Budget extends AggregateRoot {
       throw new Error('At least one field must be provided for update');
     }
 
-    const eventData: any = { budgetId: this.id };
+    const eventData: BudgetUpdatedEvent['eventData'] = { budgetId: this.id };
     if (amount !== undefined) eventData.amount = amount;
     if (description !== undefined) eventData.description = description;
 
@@ -56,21 +58,25 @@ export class Budget extends AggregateRoot {
 
   protected handle(event: DomainEvent): void {
     switch (event.eventType) {
-      case 'BudgetSet':
-        this.categoryId = event.eventData.categoryId;
-        this.month = event.eventData.month;
-        this.amount = event.eventData.amount;
-        this.description = event.eventData.description;
+      case 'BudgetSet': {
+        const eventData = (event as BudgetSetEvent).eventData;
+        this.categoryId = eventData.categoryId;
+        this.month = eventData.month;
+        this.amount = eventData.amount;
+        this.description = eventData.description;
         break;
+      }
 
-      case 'BudgetUpdated':
-        if (event.eventData.amount !== undefined) {
-          this.amount = event.eventData.amount;
+      case 'BudgetUpdated': {
+        const eventData = (event as BudgetUpdatedEvent).eventData;
+        if (eventData.amount !== undefined) {
+          this.amount = eventData.amount;
         }
-        if (event.eventData.description !== undefined) {
-          this.description = event.eventData.description;
+        if (eventData.description !== undefined) {
+          this.description = eventData.description;
         }
         break;
+      }
 
       default:
         break;

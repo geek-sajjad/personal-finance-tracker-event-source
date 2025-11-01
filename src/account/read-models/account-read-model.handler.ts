@@ -7,6 +7,11 @@ import { AccountBalance } from './account-balance.entity';
 import { TransactionHistory } from './transaction-history.entity';
 import { Inject } from '@nestjs/common';
 import Redis from 'ioredis';
+import { AccountCreatedEvent } from '../domain/events/account-created.event';
+import { MoneyDepositedEvent } from '../domain/events/money-deposited.event';
+import { MoneyWithdrawnEvent } from '../domain/events/money-withdrawn.event';
+import { TransferInitiatedEvent } from '../domain/events/transfer-initiated.event';
+import { TransferCompletedEvent } from '../domain/events/transfer-completed.event';
 
 @Injectable()
 export class AccountReadModelHandler implements OnModuleInit {
@@ -19,7 +24,7 @@ export class AccountReadModelHandler implements OnModuleInit {
     @Inject('REDIS_CLIENT') private readonly redis: Redis,
   ) {}
 
-  async onModuleInit() {
+  onModuleInit() {
     // Subscribe to all account-related events
     this.eventBus.subscribe('AccountCreated', (event) =>
       this.handleAccountCreated(event),
@@ -39,10 +44,11 @@ export class AccountReadModelHandler implements OnModuleInit {
   }
 
   private async handleAccountCreated(event: DomainEvent): Promise<void> {
+    const eventData = (event as AccountCreatedEvent).eventData;
     const accountBalance = new AccountBalance();
     accountBalance.accountId = event.aggregateId;
-    accountBalance.balance = event.eventData.initialBalance || 0;
-    accountBalance.accountName = event.eventData.accountName;
+    accountBalance.balance = eventData.initialBalance || 0;
+    accountBalance.accountName = eventData.accountName;
 
     await this.accountBalanceRepository.save(accountBalance);
 
@@ -51,30 +57,28 @@ export class AccountReadModelHandler implements OnModuleInit {
   }
 
   private async handleMoneyDeposited(event: DomainEvent): Promise<void> {
+    const eventData = (event as MoneyDepositedEvent).eventData;
     // Update account balance
-    await this.updateAccountBalance(
-      event.aggregateId,
-      event.eventData.amount,
-      'add',
-    );
+    await this.updateAccountBalance(event.aggregateId, eventData.amount, 'add');
 
     // Create transaction record
     const transaction = new TransactionHistory();
     transaction.accountId = event.aggregateId;
     transaction.transactionType = 'DEPOSIT';
-    transaction.amount = event.eventData.amount;
-    transaction.description = event.eventData.description;
-    transaction.transactionId = event.eventData.transactionId;
+    transaction.amount = eventData.amount;
+    transaction.description = eventData.description;
+    transaction.transactionId = eventData.transactionId;
     transaction.timestamp = event.occurredOn;
 
     await this.transactionHistoryRepository.save(transaction);
   }
 
   private async handleMoneyWithdrawn(event: DomainEvent): Promise<void> {
+    const eventData = (event as MoneyWithdrawnEvent).eventData;
     // Update account balance
     await this.updateAccountBalance(
       event.aggregateId,
-      event.eventData.amount,
+      eventData.amount,
       'subtract',
     );
 
@@ -82,41 +86,43 @@ export class AccountReadModelHandler implements OnModuleInit {
     const transaction = new TransactionHistory();
     transaction.accountId = event.aggregateId;
     transaction.transactionType = 'WITHDRAWAL';
-    transaction.amount = event.eventData.amount;
-    transaction.description = event.eventData.description;
-    transaction.transactionId = event.eventData.transactionId;
+    transaction.amount = eventData.amount;
+    transaction.description = eventData.description;
+    transaction.transactionId = eventData.transactionId;
     transaction.timestamp = event.occurredOn;
 
     await this.transactionHistoryRepository.save(transaction);
   }
 
   private async handleTransferInitiated(event: DomainEvent): Promise<void> {
+    const eventData = (event as TransferInitiatedEvent).eventData;
     // Update source account balance
     await this.updateAccountBalance(
-      event.eventData.fromAccountId,
-      event.eventData.amount,
+      eventData.fromAccountId,
+      eventData.amount,
       'subtract',
     );
 
     // Create transaction record for source account
     const transaction = new TransactionHistory();
-    transaction.accountId = event.eventData.fromAccountId;
+    transaction.accountId = eventData.fromAccountId;
     transaction.transactionType = 'TRANSFER_OUT';
-    transaction.amount = event.eventData.amount;
-    transaction.description = event.eventData.description;
-    transaction.transferId = event.eventData.transferId;
-    transaction.relatedAccountId = event.eventData.toAccountId;
+    transaction.amount = eventData.amount;
+    transaction.description = eventData.description;
+    transaction.transferId = eventData.transferId;
+    transaction.relatedAccountId = eventData.toAccountId;
     transaction.timestamp = event.occurredOn;
 
     await this.transactionHistoryRepository.save(transaction);
   }
 
   private async handleTransferCompleted(event: DomainEvent): Promise<void> {
+    const eventData = (event as TransferCompletedEvent).eventData;
     // Update destination account balance (if this event is for receiving account)
-    if (event.eventData.toAccountId === event.aggregateId) {
+    if (eventData.toAccountId === event.aggregateId) {
       await this.updateAccountBalance(
         event.aggregateId,
-        event.eventData.amount,
+        eventData.amount,
         'add',
       );
 
@@ -124,9 +130,9 @@ export class AccountReadModelHandler implements OnModuleInit {
       const transaction = new TransactionHistory();
       transaction.accountId = event.aggregateId;
       transaction.transactionType = 'TRANSFER_IN';
-      transaction.amount = event.eventData.amount;
-      transaction.transferId = event.eventData.transferId;
-      transaction.relatedAccountId = event.eventData.fromAccountId;
+      transaction.amount = eventData.amount;
+      transaction.transferId = eventData.transferId;
+      transaction.relatedAccountId = eventData.fromAccountId;
       transaction.timestamp = event.occurredOn;
 
       await this.transactionHistoryRepository.save(transaction);

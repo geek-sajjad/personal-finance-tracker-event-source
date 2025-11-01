@@ -17,10 +17,10 @@ export class EventBusService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleInit() {
     await this.subscriber.psubscribe('event:*');
-    this.subscriber.on('pmessage', async (pattern, channel, message) => {
+    this.subscriber.on('pmessage', (pattern, channel, message) => {
       const eventType = channel.replace('event:', '');
-      const event: DomainEvent = JSON.parse(message);
-      await this.handleEvent(eventType, event);
+      const event: DomainEvent = JSON.parse(message) as DomainEvent;
+      void this.handleEvent(eventType, event);
     });
   }
 

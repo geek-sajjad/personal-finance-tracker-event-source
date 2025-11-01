@@ -1,5 +1,7 @@
 import { AggregateRoot } from '../../common/aggregates/aggregate-root';
 import { DomainEvent } from '../../common/domain/domain-event.interface';
+import { CategoryCreatedEvent } from './events/category-created.event';
+import { CategoryUpdatedEvent } from './events/category-updated.event';
 
 export class Category extends AggregateRoot {
   private name: string;
@@ -23,7 +25,9 @@ export class Category extends AggregateRoot {
       throw new Error('At least one field must be provided for update');
     }
 
-    const eventData: any = { categoryId: this.id };
+    const eventData: CategoryUpdatedEvent['eventData'] = {
+      categoryId: this.id,
+    };
     if (name !== undefined) eventData.name = name;
     if (description !== undefined) eventData.description = description;
     if (color !== undefined) eventData.color = color;
@@ -46,23 +50,27 @@ export class Category extends AggregateRoot {
 
   protected handle(event: DomainEvent): void {
     switch (event.eventType) {
-      case 'CategoryCreated':
-        this.name = event.eventData.name;
-        this.description = event.eventData.description;
-        this.color = event.eventData.color;
+      case 'CategoryCreated': {
+        const eventData = (event as CategoryCreatedEvent).eventData;
+        this.name = eventData.name;
+        this.description = eventData.description;
+        this.color = eventData.color;
         break;
+      }
 
-      case 'CategoryUpdated':
-        if (event.eventData.name !== undefined) {
-          this.name = event.eventData.name;
+      case 'CategoryUpdated': {
+        const eventData = (event as CategoryUpdatedEvent).eventData;
+        if (eventData.name !== undefined) {
+          this.name = eventData.name;
         }
-        if (event.eventData.description !== undefined) {
-          this.description = event.eventData.description;
+        if (eventData.description !== undefined) {
+          this.description = eventData.description;
         }
-        if (event.eventData.color !== undefined) {
-          this.color = event.eventData.color;
+        if (eventData.color !== undefined) {
+          this.color = eventData.color;
         }
         break;
+      }
 
       default:
         break;

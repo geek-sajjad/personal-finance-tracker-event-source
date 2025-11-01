@@ -5,6 +5,8 @@ import { EventBusService } from '../../common/event-bus/event-bus.service';
 import { DomainEvent } from '../../common/domain/domain-event.interface';
 import { BudgetEntity } from './budget.entity';
 import { BudgetSpending } from './budget-spending.entity';
+import { BudgetSetEvent } from '../domain/events/budget-set.event';
+import { BudgetUpdatedEvent } from '../domain/events/budget-updated.event';
 
 @Injectable()
 export class BudgetReadModelHandler implements OnModuleInit {
@@ -16,7 +18,7 @@ export class BudgetReadModelHandler implements OnModuleInit {
     private readonly eventBus: EventBusService,
   ) {}
 
-  async onModuleInit() {
+  onModuleInit() {
     this.eventBus.subscribe('BudgetSet', (event) =>
       this.handleBudgetSet(event),
     );
@@ -29,25 +31,27 @@ export class BudgetReadModelHandler implements OnModuleInit {
   }
 
   private async handleBudgetSet(event: DomainEvent): Promise<void> {
+    const eventData = (event as BudgetSetEvent).eventData;
     const budget = new BudgetEntity();
     budget.budgetId = event.aggregateId;
-    budget.categoryId = event.eventData.categoryId;
-    budget.month = event.eventData.month;
-    budget.amount = event.eventData.amount;
-    budget.description = event.eventData.description;
+    budget.categoryId = eventData.categoryId;
+    budget.month = eventData.month;
+    budget.amount = eventData.amount;
+    budget.description = eventData.description;
 
     await this.budgetRepository.save(budget);
 
     // Initialize spending tracking
     const spending = new BudgetSpending();
-    spending.categoryId = event.eventData.categoryId;
-    spending.month = event.eventData.month;
+    spending.categoryId = eventData.categoryId;
+    spending.month = eventData.month;
     spending.spent = 0;
 
     await this.budgetSpendingRepository.save(spending);
   }
 
   private async handleBudgetUpdated(event: DomainEvent): Promise<void> {
+    const eventData = (event as BudgetUpdatedEvent).eventData;
     const budget = await this.budgetRepository.findOne({
       where: { budgetId: event.aggregateId },
     });
@@ -56,11 +60,11 @@ export class BudgetReadModelHandler implements OnModuleInit {
       throw new Error(`Budget ${event.aggregateId} not found in read model`);
     }
 
-    if (event.eventData.amount !== undefined) {
-      budget.amount = event.eventData.amount;
+    if (eventData.amount !== undefined) {
+      budget.amount = eventData.amount;
     }
-    if (event.eventData.description !== undefined) {
-      budget.description = event.eventData.description;
+    if (eventData.description !== undefined) {
+      budget.description = eventData.description;
     }
 
     await this.budgetRepository.save(budget);
